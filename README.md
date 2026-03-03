@@ -1,5 +1,7 @@
 # iTick API SDK for JavaScript
 
+# 官网地址：[https://itick.org](https://itick.org)
+
 ## 安装
 
 ### 浏览器端
