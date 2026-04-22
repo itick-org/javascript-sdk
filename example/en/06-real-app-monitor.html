@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>06-real-app-monitor</title>
+</head>
+<body>
+    <script type="module">
+/**
+ * Real Application Example: Real-Time Stock Price Monitor
+ * 
+ * Complete production-level application example
+ * Features:
+ * - Real-time monitoring of multiple stock price changes
+ * - Display professional formatted output
+ * - Track price dynamics
+ * - Support custom monitoring intervals
+ * 
+ */
+
+import { StockClient } from '../../dist/index.js';
+
+
+/**
+ * Stock monitor application
+ */
+class StockMonitorApp {
+    client;
+    codes;
+    region;
+    updateInterval; // milliseconds
+    previousPrices = new Map();
+    previousChangePercents = new Map();
+    updateTimer = null;
+    isRunning = false;
+    rawModeSupported;
+
+    constructor(
+        token,
+        options = {}
+    ) {
+        this.client = new StockClient(token);
+        this.region = options.region || 'HK';
+        this.codes = options.stocks || ['700', '9988', '1810'];
+        this.updateInterval = options.interval || 5000;
+        this.rawModeSupported = false === true;
+    }
+
+    /**
+     * Start monitoring
+     */
+    async start() {
+        if (this.isRunning) {
+            console.log('⚠️  Monitoring already running');
+            return;
+        }
+
+        this.isRunning = true;
+        console.log(this.getWelcomeMessage());
+
+        // Execute first update immediately
+        await this.performUpdate();
+
+        // Periodic updates
+        this.updateTimer = setInterval(() => {
+            this.performUpdate().catch(error => {
+                console.error('❌ Update failed:', error.message);
+            });
+        }, this.updateInterval);
+
+    }
+
+    /**
+     * Stop monitoring
+     */
+    stop() {
+        console.log('\n\n⭕ Received interrupt signal, shutting down...');
+
+        if (this.updateTimer) {
+            clearInterval(this.updateTimer );
+            this.updateTimer = null;
+        }
+
+        this.isRunning = false;
+        this.displaySummary();
+        return;
+    }
+
+    /**
+     * Perform one data update
+     */
+    async performUpdate() {
+        try {
+            const response = await this.client.getQuotes({ region: this.region, codes: this.codes }
+            );
+            if (response.code === 0 && response.data) {
+                this.displayUpdate(response.data);
+            } else {
+                console.error(`❌ Failed to retrieve data: ${response.msg}`);
+            }
+        } catch (error) {
+            console.error(`❌ Request exception: ${error.message}`);
+        }
+    }
+
+    /**
+     * Display update
+     */
+    displayUpdate(quotes) {
+        // Clear screen (if supported)
+        if (this.rawModeSupported) console.clear();
+        this.displayHeader();
+        const quoteList = Object.values(quotes);
+        for (const quote of quoteList) {
+            this.displayQuoteRow(quote);
+        };
+        this.displayFooter(quoteList);
+    }
+
+    /**
+     * Display header
+     */
+    displayHeader() {
+        const header = `
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                           📈 Real-Time Stock Price Monitor                   ║
+╠════════════════════════════════════════════════════════════════════════════════╣
+║ Code  │   Last   │  Open   │  High   │  Low    │   Volume    │ Change % │ Trend ║
+╟──────┼──────────┼─────────┼─────────┼─────────┼─────────────┼──────────┼───────╢`;
+        console.log(header);
+    }
+
+    /**
+     * Display single quote row
+     */
+    displayQuoteRow(quote) {
+        const code = quote.s.padEnd(6);
+        const price = quote.ld.toFixed(2).padEnd(8);
+        const open = quote.o.toFixed(2).padEnd(7);
+        const high = quote.h.toFixed(2).padEnd(7);
+        const low = quote.l.toFixed(2).padEnd(7);
+        const volume = (quote.v / 1000000).toFixed(1).padEnd(11);
+
+        // Change percentage color and symbol
+        const changePercent = quote.chp;
+        const changeSymbol = changePercent > 0 ? '🔴' : changePercent < 0 ? '🟢' : '⚪';
+        const changeStr = `${changeSymbol} ${changePercent.toFixed(2)}%`.padEnd(8);
+
+        // Price change trend
+        const previousPrice = this.previousPrices.get(quote.s);
+        let trendSymbol = '━';
+
+        if (previousPrice !== undefined) {
+            if (quote.ld > previousPrice) {
+                trendSymbol = '📈';
+            } else if (quote.ld < previousPrice) {
+                trendSymbol = '📉';
+            } else {
+                trendSymbol = '━';
+            }
+        }
+
+        console.log(
+            `║ ${code}│ ${price} │ ${open}│ ${high}│ ${low}│ ${volume}│ ${changeStr}│   ${trendSymbol}   ║`
+        );
+
+        // Record current price
+        this.previousPrices.set(quote.s, quote.ld);
+        this.previousChangePercents.set(quote.s, quote.chp);
+    }
+
+    /**
+     * Display footer
+     */
+    displayFooter(quotes) {
+        // Calculate statistics
+        const totalVolume = quotes.reduce((sum, q) => sum + q.v, 0);
+        const avgChange = quotes.reduce((sum, q) => sum + q.chp, 0) / quotes.length;
+        const upCount = quotes.filter(q => q.chp > 0).length;
+        const downCount = quotes.filter(q => q.chp < 0).length;
+
+        const footer = `╠════════════════════════════════════════════════════════════════════════════════╣
+║ Statistics:                                                                  ║
+║  • Total Volume: ${(totalVolume / 1000000).toFixed(2)}M shares                                              ║
+║  • Avg Change: ${avgChange >= 0 ? '🔴 ' : '🟢 '} ${avgChange.toFixed(2)}%                                                  ║
+║  • Up/Down: ${upCount} / ${downCount}                                                         ║
+║                                                                              ║
+║ Update Time: ${new Date().toLocaleString()}                                    ║
+║ Interval: ${this.updateInterval / 1000} seconds | Press Ctrl+C to stop monitoring               ║
+╚════════════════════════════════════════════════════════════════════════════════╝`;
+        console.log(footer);
+    }
+
+    /**
+     * Display welcome message
+     */
+    getWelcomeMessage() {
+        return `
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                                                                                ║
+║                      🚀 iTick Real-Time Stock Price Monitor                  ║
+║                                                                                ║
+║ Configuration:                                                                 ║
+║  • Region: ${this.region}                                                              ║
+║  • Stocks: ${this.codes.join(', ')}                                                        ║
+║  • Update Interval: ${this.updateInterval / 1000} seconds                                            ║
+║                                                                                ║
+╚════════════════════════════════════════════════════════════════════════════════╝
+`;
+    }
+
+    /**
+     * Display summary information
+     */
+    displaySummary() {
+        console.log(`
+╔════════════════════════════════════════════════════════════════════════════════╗
+║                          📊 Monitoring Session Summary                        ║
+╠════════════════════════════════════════════════════════════════════════════════╣
+║ Monitored Stocks: ${this.codes.length}                                                       ║
+║ Monitoring Region: ${this.region}                                                           ║
+║ Monitoring Duration: ${this.formatDuration()}                                               ║
+║ Thank you for using iTick SDK!                                                ║
+╚════════════════════════════════════════════════════════════════════════════════╝
+        `);
+    }
+
+    /**
+     * Format duration
+     */
+    formatDuration() {
+        // Simplified here, should calculate actual monitoring duration in practice
+        return 'N/A';
+    }
+}
+
+/**
+ * Main function
+ */
+async function main() {
+    const token = 'you_api_token';
+
+    if (!token) {
+        console.error('❌ Error: Environment variable ITICK_TOKEN is not set');
+        return;
+    }
+
+    // Create monitor instance
+    const monitor = new StockMonitorApp(token, {
+        region: 'HK',
+        stocks: ['700', '9988', '1810'],  // Monitor these stock codes
+        interval: 5000              // Update every 5 seconds
+    });
+
+    // Start monitoring
+    try {
+        await monitor.start();
+    } catch (error) {
+        console.error('❌ Failed to start:', error.message);
+        return;
+    }
+}
+
+// Run application
+main();
+
+    </script>
+</body>
+</html>

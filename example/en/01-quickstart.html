@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>01-quickstart</title>
+</head>
+
+<body>
+    <script type="module">
+        /**
+         * Quick Start Guide
+         * 
+         * The simplest usage example, you can get started with iTick SDK in 5 minutes
+         * 
+         */
+
+        import { StockClient } from '../../dist/index.js';
+
+
+        async function main() {
+            try {
+                // =========== Step 1: Create Client ===========
+                const token = 'you_api_token';
+                if (!token) {
+                    console.error('❌ Error: Environment variable ITICK_TOKEN is not set');
+                    return;
+                }
+
+                // Create stock client instance
+                const client = new StockClient(token);
+                console.log('✅ Client created\n');
+
+                // =========== Step 2: Get Data ===========
+                console.log('📊 Fetching stock quote data...');
+
+                // Get quote for a single stock
+                const response = await client.getQuote({ region: 'HK', code: '700' });
+
+                if (response.code === 0 && response.data) {
+                    const quote = response.data;
+
+                    console.log('\n✅ Successfully retrieved data!\n');
+                    console.log('Stock Information:');
+                    console.log(`  Code: ${quote.s}`);
+                    console.log(`  Last Price: ${quote.ld}`);
+                    console.log(`  Open Price: ${quote.o}`);
+                    console.log(`  High Price: ${quote.h}`);
+                    console.log(`  Low Price: ${quote.l}`);
+                    console.log(`  Volume: ${(quote.v / 1000000).toFixed(2)}M shares`);
+                    console.log(`  Turnover: ${(quote.tu / 100000000).toFixed(2)}M`);
+                    console.log(`  Change %: ${quote.chp > 0 ? '🔴' : '🟢'} ${quote.chp}%`);
+                } else {
+                    console.error(`❌ Failed to retrieve: ${response.msg}`);
+                }
+
+            } catch (error) {
+                console.error('❌ Error occurred:', error.message);
+            }
+        }
+
+        main();
+
+    </script>
+</body>
+
+</html>

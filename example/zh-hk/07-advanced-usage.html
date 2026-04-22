@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>07-advanced-usage</title>
+</head>
+
+<body>
+    <script type="module">
+        /**
+         * 進階用法
+         * 
+         * 展示如何在實際專案中使用 iTick SDK 的進階技巧
+         * 包括：
+         * - 多環境組態
+         * - 模組化架構
+         * - 類型安全使用
+         * - 效能優化
+         */
+
+        import { StockClient } from '../../dist/index.js';
+
+
+        /**
+         * 環境組態
+         */
+        /**
+         * API 位址參考: https://docs.itick.org/api-url.md
+         */
+        class EnvironmentConfig {
+            static ENVIRONMENTS = {
+                development: {
+                    baseURL: 'http://localhost:8080/stock',
+                    wssURL: 'ws://localhost:8081/stock',
+                    timeout: 30000,
+                    retries: 5
+                },
+                // 免費體驗環境
+                'free-trial': {
+                    baseURL: 'https://api-free.itick.org/stock',
+                    wssURL: 'wss://api-free.itick.org/stock',
+                    timeout: 30000,
+                    retries: 3
+                },
+                // 生產環境
+                production: {
+                    baseURL: 'https://api.itick.org/stock',
+                    wssURL: 'wss://api.itick.org/stock',
+                    timeout: 30000,
+                    retries: 2
+                }
+            };
+
+            static getConfig (env = 'placeholder-env' || 'production') {
+                const config = this.ENVIRONMENTS[env];
+                if (!config) {
+                    throw new Error(`未知的環境: ${env}`);
+                }
+                return config;
+            }
+        }
+
+        /**
+         * 示範 1: 多環境組態
+         */
+        function demo1_MultiEnvironment () {
+            console.log('\n═══════════════════════════════════════════════');
+            console.log('示範 1: 多環境組態管理');
+            console.log('═══════════════════════════════════════════════\n');
+
+            console.log('代碼範例:\n');
+            console.log(`
+class EnvironmentConfig {
+  static ENVIRONMENTS = {
+    development: { baseURL: 'http://localhost:8080', ... },
+    staging: { baseURL: 'https://staging-api...', ... },
+    production: { baseURL: 'https://api.itick.org', ... }
+  };
+  
+  static getConfig(env) {
+    return this.ENVIRONMENTS[env];
+  }
+}
+    `);
+
+            // 展示不同環境的組態
+            for (const [env, config] of Object.entries(EnvironmentConfig.ENVIRONMENTS)) {
+                console.log(`\n► 環境: ${env}`);
+                console.log(`  baseURL: ${config.baseURL}`);
+                console.log(`  wssURL: ${config.wssURL}`);
+                console.log(`  timeout: ${config.timeout}ms`);
+                console.log(`  retries: ${config.retries}`);
+            }
+        }
+
+        /**
+         * 示範 2: 模組化客戶端工廠
+         */
+        function demo2_ModularArchitecture () {
+            console.log('\n═══════════════════════════════════════════════');
+            console.log('示範 2: 模組化架構和工廠模式');
+            console.log('═══════════════════════════════════════════════\n');
+
+            // 定義不同模組的數據介面 (使用 JSDoc)
+            /**
+             * @typedef {Object} ClientConfig
+             * @property {string} token
+             * @property {string} region
+             * @property {Object} [options]
+             */
+
+            // 建立模組特定的客戶端工廠
+            class ClientFactory {
+                /**
+                 * @param {ClientConfig} config
+                 * @returns {StockClient}
+                 */
+                static createStockClient (config) {
+                    console.log(`✓ 建立股票客戶端 (區域: ${config.region})`);
+                    return new StockClient(config.token, config.options);
+                }
+
+                /**
+                 * @param {ClientConfig} config
+                 * @returns {StockClient}
+                 */
+                static createForexClient (config) {
+                    console.log(`✓ 建立外匯客戶端 (區域: ${config.region})`);
+                    return new StockClient(config.token, config.options);
+                }
+
+                /**
+                 * @param {ClientConfig} config
+                 * @returns {StockClient}
+                 */
+                static createCryptoClient (config) {
+                    console.log(`✓ 建立加密貨幣客戶端 (區域: ${config.region})`);
+                    return new StockClient(config.token, config.options);
+                }
+            }
+
+            console.log('代碼範例:\n');
+            console.log(`
+class ClientFactory {
+  static createStockClient(config): StockClient { ... }
+  static createForexClient(config): StockClient { ... }
+  static createCryptoClient(config): StockClient { ... }
+}
+    `);
+
+            console.log('\n► 使用工廠建立客戶端:\n');
+
+            const config = {
+                token: 'your-token',
+                region: 'HK',
+                options: { baseURL: 'https://api.itick.org' }
+            };
+
+            const stockClient = ClientFactory.createStockClient(config);
+            const forexClient = ClientFactory.createForexClient(config);
+            const cryptoClient = ClientFactory.createCryptoClient(config);
+        }
+
+        /**
+         * 示範 3: 類型安全的數據處理
+         */
+        function demo3_TypeSafeDataHandling () {
+            console.log('\n═══════════════════════════════════════════════');
+            console.log('示範 3: 類型安全的數據處理');
+            console.log('═══════════════════════════════════════════════\n');
+
+            // 定義類型安全的數據操作 (使用 JSDoc)
+            /**
+             * @template T
+             * @typedef {Object} SafeAPIResponse
+             * @property {boolean} ok
+             * @property {T} [data]
+             * @property {string} [error]
+             */
+
+            // 安全的響應處理器
+            class SafeResponseHandler {
+                /**
+                 * @template T
+                 * @param {Object} response
+                 * @returns {SafeAPIResponse<T>}
+                 */
+                static handle (response) {
+                    if (response.code !== 0 || !response.data) {
+                        return {
+                            ok: false,
+                            error: response.msg || '未知錯誤'
+                        };
+                    }
+
+                    return {
+                        ok: true,
+                        data: response.data
+                    };
+                }
+
+                /**
+                 * @template T
+                 * @param {Array} responses
+                 * @returns {Promise<SafeAPIResponse<Array<T>>>}
+                 */
+                static async handleBatch (responses) {
+                    const data = [];
+                    const errors = [];
+
+                    for (const response of responses) {
+                        const result = this.handle(response);
+                        if (result.ok && result.data) {
+                            data.push(result.data);
+                        } else {
+                            errors.push(result.error || '未知錯誤');
+                        }
+                    }
+
+                    return errors.length === 0
+                        ? { ok: true, data }
+                        : { ok: false, error: `部分請求失敗: ${errors.join('; ')}` };
+                }
+            }
+
+            console.log('代碼範例:\n');
+            console.log(`
+class SafeResponseHandler {
+  static handle<T>(response): SafeAPIResponse<T> {
+    if (response.code !== 0 || !response.data) {
+      return { ok, error: response.msg };
+    }
+    return { ok, data: response.data };
+  }
+
+  static async handleBatch<T>(responses: APIResponse<T>[]) {
+    // 處理多個響應
+  }
+
+}
+    `);
+
+            console.log('\n✅ 類型安全的數據處理已應用');
+        }
+
+        /**
+         * 示範 4: 快取策略
+         */
+        function demo4_CachingStrategy () {
+            console.log('\n═══════════════════════════════════════════════');
+            console.log('示範 4: 快取策略優化');
+            console.log('═══════════════════════════════════════════════\n');
+
+            // 簡單的快取實現 (使用 JSDoc)
+            /**
+             * @template T
+             * @typedef {Object} CacheItem
+             * @property {T} data
+             * @property {number} timestamp
+             * @property {number} ttl
+             */
+
+            class CacheManager {
+                constructor() {
+                    this.cache = new Map();
+                }
+
+                /**
+                 * @template T
+                 * @param {string} key
+                 * @param {T} data
+                 * @param {number} [ttlMs=60000]
+                 */
+                set (key, data, ttlMs = 60000) {
+                    this.cache.set(key, {
+                        data,
+                        timestamp: Date.now(),
+                        ttl: ttlMs
+                    });
+                }
+
+                /**
+                 * @template T
+                 * @param {string} key
+                 * @returns {T | null}
+                 */
+                get (key) {
+                    const item = this.cache.get(key);
+
+                    if (!item) {
+                        return null;
+                    }
+
+                    // 檢查是否過期
+                    if (Date.now() - item.timestamp > item.ttl) {
+                        this.cache.delete(key);
+                        return null;
+                    }
+
+                    return item.data;
+                }
+
+                clear () {
+                    this.cache.clear();
+                }
+
+                /**
+                 * @returns {{ size: number; keys: string[] }}
+                 */
+                getStats () {
+                    return {
+                        size: this.cache.size,
+                        keys: Array.from(this.cache.keys())
+                    };
+                }
+            }
+
+            console.log('代碼範例:\n');
+            console.log(`
+class CacheManager {
+  set<T>(key, data, ttlMs): void
+  get<T>(key): T | null
+  clear(): void
+  getStats(): { size: number; keys: string[] }
+}
+
+// 使用範例
+const cache = new CacheManager();
+cache.set('HK.700', stockData, 30000); // 快取 30 秒
+const cached = cache.get('HK.700');    // 從快取獲取
+    `);
+
+            // 示範快取
+            console.log('\n► 快取示範:\n');
+
+            const cache = new CacheManager();
+
+            // 快取一些數據
+            cache.set('AAPL', { price: 150 }, 30000);
+            cache.set('MSFT', { price: 300 }, 30000);
+
+            console.log(`✓ 新增 2 條快取項`);
+            console.log(`✓ 快取統計:`, cache.getStats());
+
+            // 查詢快取
+            const cached = cache.get('AAPL');
+            console.log(`✓ 查詢 AAPL: ${cached ? JSON.stringify(cached) : '(未找到)'}`);
+        }
+
+        /**
+         * 示範 5: 效能監控和指標收集
+         */
+        function demo5_PerformanceMonitoring () {
+            console.log('\n═══════════════════════════════════════════════');
+            console.log('示範 5: 效能監控和指標收集');
+            console.log('═══════════════════════════════════════════════\n');
+
+            // 使用 JSDoc 定义 Metrics 类型
+            /**
+             * @typedef {Object} Metrics
+             * @property {number} requestCount
+             * @property {number} successCount
+             * @property {number} errorCount
+             * @property {number} totalResponseTime
+             * @property {number} minResponseTime
+             * @property {number} maxResponseTime
+             * @property {number} avgResponseTime
+             */
+
+            class PerformanceMonitor {
+                constructor() {
+                    this.metrics = {
+                        requestCount: 0,
+                        successCount: 0,
+                        errorCount: 0,
+                        totalResponseTime: 0,
+                        minResponseTime: Infinity,
+                        maxResponseTime: 0,
+                        avgResponseTime: 0
+                    };
+                }
+
+                /**
+                 * @param {number} responseTime
+                 * @param {boolean} success
+                 */
+                recordRequest (responseTime, success) {
+                    this.metrics.requestCount++;
+                    this.metrics.totalResponseTime += responseTime;
+                    this.metrics.minResponseTime = Math.min(
+                        this.metrics.minResponseTime,
+                        responseTime
+                    );
+                    this.metrics.maxResponseTime = Math.max(
+                        this.metrics.maxResponseTime,
+                        responseTime
+                    );
+
+                    if (success) {
+                        this.metrics.successCount++;
+                    } else {
+                        this.metrics.errorCount++;
+                    }
+
+                    this.metrics.avgResponseTime =
+                        this.metrics.totalResponseTime / this.metrics.requestCount;
+                }
+
+                /**
+                 * @returns {Metrics}
+                 */
+                getMetrics () {
+                    return { ...this.metrics };
+                }
+
+                getSuccessRate () {
+                    if (this.metrics.requestCount === 0) return '0%';
+                    const rate = (
+                        (this.metrics.successCount / this.metrics.requestCount) *
+                        100
+                    ).toFixed(2);
+                    return `${rate}%`;
+                }
+
+                print () {
+                    console.log('\n📊 效能指標:');
+                    console.log(`  請求總數: ${this.metrics.requestCount}`);
+                    console.log(`  成功: ${this.metrics.successCount}, 失敗: ${this.metrics.errorCount}`);
+                    console.log(`  成功率: ${this.getSuccessRate()}`);
+                    console.log(`  響應時間: 最小 ${this.metrics.minResponseTime.toFixed(2)}ms, 最大 ${this.metrics.maxResponseTime.toFixed(2)}ms, 平均 ${this.metrics.avgResponseTime.toFixed(2)}ms`);
+                }
+            }
+
+            console.log('代碼範例:\n');
+            console.log(`
+class PerformanceMonitor {
+  recordRequest(responseTime, success): void
+  getMetrics(): Metrics
+  getSuccessRate(): string
+  print(): void
+}
+    `);
+
+            // 示範效能監控
+            console.log('\n► 效能監控示範:\n');
+
+            const monitor = new PerformanceMonitor();
+
+            // 模擬一些請求
+            monitor.recordRequest(45, true);
+            monitor.recordRequest(52, true);
+            monitor.recordRequest(48, true);
+            monitor.recordRequest(1000, false);  // 失敗的請求
+            monitor.recordRequest(50, true);
+
+            monitor.print();
+        }
+
+        /**
+         * 進階用法總結
+         */
+        function summary () {
+            console.log(`
+═══════════════════════════════════════════════════════════
+                    🎓 進階用法總結
+
+1️⃣  多環境組態
+   • 為不同環境組態不同的 API 端點
+   • 使用環境變數管理組態
+   • 動態載入組態
+
+2️⃣  模組化架構
+   • 使用工廠模式建立客戶端
+   • 為不同模組獨立組態
+   • 便於測試和維護
+
+3️⃣  類型安全
+   • 充分利用 TypeScript 類型
+   • 建立類型安全的包裝器
+   • 驗證 API 響應
+
+4️⃣  快取優化
+   • 實現智能快取層
+   • 設定適當的 TTL
+   • 減少 API 調用
+
+5️⃣  效能監控
+   • 收集請求指標
+   • 計算成功率
+   • 分析響應時間
+
+6️⃣  生產最佳實踐
+   • 實現完整的錯誤處理
+   • 使用日誌記錄
+   • 監控應用效能
+   • 實現斷路器模式
+   • 使用連線池
+
+═══════════════════════════════════════════════════════════
+    `);
+        }
+
+        async function main () {
+            console.log(`
+╔════════════════════════════════════════════════════════════╗
+║                                                            ║
+║           iTick SDK - 進階用法完整指南                   ║
+║                                                            ║
+║  學習在實際專案中使用 SDK 的最佳實踐和進階技巧          ║
+║                                                            ║
+╚════════════════════════════════════════════════════════════╝
+    `);
+
+            demo1_MultiEnvironment();
+            demo2_ModularArchitecture();
+            demo3_TypeSafeDataHandling();
+            demo4_CachingStrategy();
+            demo5_PerformanceMonitoring();
+            summary();
+
+            console.log('\n✅ 所有示範已完成！\n');
+        }
+
+        main().catch(console.error);
+
+    </script>
+</body>
+
+</html>

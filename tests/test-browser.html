@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iTick SDK Full Browser Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95em;
+        }
+        
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .control-group input {
+            flex: 1;
+            min-width: 300px;
+            padding: 10px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .module-section {
+            margin-bottom: 30px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .module-header {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-bottom: 2px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .module-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .module-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-running {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .test-list {
+            padding: 15px 20px;
+        }
+        
+        .test-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #dee2e6;
+            background: #f8f9fa;
+            transition: all 0.3s;
+        }
+        
+        .test-item:hover {
+            background: #e9ecef;
+        }
+        
+        .test-item.success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .test-item.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .test-item.running {
+            border-left-color: #007bff;
+            background: #cce5ff;
+        }
+        
+        .test-name {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+        
+        .test-result {
+            font-size: 0.9em;
+            color: #6c757d;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+        
+        .summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 8px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .summary h2 {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+        
+        .summary-stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            display: block;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .icon {
+            font-size: 1.2em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 iTick SDK Browser Test</h1>
+            <p>Complete Functional Testing for All Modules</p>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="apiToken">API Token:</label>
+                <input type="text" id="apiToken" placeholder="Enter your API token" 
+                       value="you_api_token">
+            </div>
+            <div class="control-group">
+                <button class="btn btn-primary" onclick="runAllTests()">Run All Tests</button>
+                <button class="btn btn-secondary" onclick="clearResults()">Clear Results</button>
+            </div>
+        </div>
+        
+        <div class="content" id="testContent">
+            <!-- Test results will be inserted here -->
+        </div>
+        
+        <div class="summary" id="summary" style="display: none;">
+            <h2>Test Summary</h2>
+            <div class="summary-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="totalTests">0</span>
+                    <div class="stat-label">Total Tests</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="passedTests">0</span>
+                    <div class="stat-label">Passed</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="failedTests">0</span>
+                    <div class="stat-label">Failed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Include iTick SDK -->
+    <script src="./dist/itick-sdk.min.js"></script>
+    
+    <script>
+        // Global test statistics
+        let testStats = {
+            total: 0,
+            passed: 0,
+            failed: 0
+        };
+        
+        // Utility function to create module section
+        function createModuleSection(moduleName, icon) {
+            const section = document.createElement('div');
+            section.className = 'module-section';
+            section.id = `module-${moduleName.toLowerCase().replace(/\s+/g, '-')}`;
+            
+            section.innerHTML = `
+                <div class="module-header">
+                    <div class="module-title">
+                        <span class="icon">${icon}</span>
+                        <span>${moduleName}</span>
+                    </div>
+                    <div class="module-status status-pending" id="status-${section.id}">Pending</div>
+                </div>
+                <div class="test-list" id="tests-${section.id}"></div>
+            `;
+            
+            return section;
+        }
+        
+        // Add test result to module
+        function addTestResult(moduleId, testName, status, details = '') {
+            const testList = document.getElementById(`tests-${moduleId}`);
+            if (!testList) return;
+            
+            const testItem = document.createElement('div');
+            testItem.className = `test-item ${status}`;
+            
+            const statusIcon = status === 'success' ? '✅' : status === 'error' ? '❌' : '⏳';
+            
+            testItem.innerHTML = `
+                <div class="test-name">${statusIcon} ${testName}</div>
+                ${details ? `<div class="test-result">${details}</div>` : ''}
+            `;
+            
+            testList.appendChild(testItem);
+            
+            // Update statistics
+            testStats.total++;
+            if (status === 'success') testStats.passed++;
+            if (status === 'error') testStats.failed++;
+            
+            updateSummary();
+        }
+        
+        // Update module status
+        function updateModuleStatus(moduleId, status) {
+            const statusEl = document.getElementById(`status-${moduleId}`);
+            if (!statusEl) return;
+            
+            statusEl.className = `module-status status-${status}`;
+            statusEl.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        }
+        
+        // Update summary display
+        function updateSummary() {
+            const summaryEl = document.getElementById('summary');
+            summaryEl.style.display = 'block';
+            
+            document.getElementById('totalTests').textContent = testStats.total;
+            document.getElementById('passedTests').textContent = testStats.passed;
+            document.getElementById('failedTests').textContent = testStats.failed;
+        }
+        
+        // Timestamp to readable time
+        function timestampToTime(ts) {
+            return new Date(ts).toLocaleString('en-US', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        }
+        
+        // Clear all results
+        function clearResults() {
+            document.getElementById('testContent').innerHTML = '';
+            document.getElementById('summary').style.display = 'none';
+            testStats = { total: 0, passed: 0, failed: 0 };
+        }
+        
+        // Main test function
+        async function runAllTests() {
+            clearResults();
+            
+            const token = document.getElementById('apiToken').value.trim();
+            if (!token || token === 'your-api-token-here') {
+                alert('Please enter a valid API token!');
+                return;
+            }
+            
+            try {
+                // Initialize clients
+                const baseClient = new iTickSDK.BaseClient(token);
+                const stockClient = new iTickSDK.StockClient(token);
+                const indicesClient = new iTickSDK.IndicesClient(token);
+                const futureClient = new iTickSDK.FutureClient(token);
+                const fundClient = new iTickSDK.FundClient(token);
+                const forexClient = new iTickSDK.ForexClient(token);
+                const cryptoClient = new iTickSDK.CryptoClient(token);
+                
+                const contentDiv = document.getElementById('testContent');
+                
+                // Test Base Module
+                contentDiv.appendChild(createModuleSection('Base Module', '📦'));
+                await testBaseModule(baseClient);
+                
+                // Test Stock Module
+                contentDiv.appendChild(createModuleSection('Stock Module', '📈'));
+                await testStockModule(stockClient);
+                
+                // Test Indices Module
+                contentDiv.appendChild(createModuleSection('Indices Module', '📊'));
+                await testIndicesModule(indicesClient);
+                
+                // Test Future Module
+                contentDiv.appendChild(createModuleSection('Future Module', '🔮'));
+                await testFutureModule(futureClient);
+                
+                // Test Fund Module
+                contentDiv.appendChild(createModuleSection('Fund Module', '💰'));
+                await testFundModule(fundClient);
+                
+                // Test Forex Module
+                contentDiv.appendChild(createModuleSection('Forex Module', '💱'));
+                await testForexModule(forexClient);
+                
+                // Test Crypto Module
+                contentDiv.appendChild(createModuleSection('Crypto Module', '🪙'));
+                await testCryptoModule(cryptoClient);
+                
+            } catch (error) {
+                console.error('Fatal error:', error);
+                alert('Test execution failed: ' + error.message);
+            }
+        }
+        
+        // Test Base Module
+        async function testBaseModule(client) {
+            const moduleId = 'module-base-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getSymbolList
+                addTestResult(moduleId, 'getSymbolList - HK Stocks', 'running');
+                const symbolList = await client.getSymbolList({ type: 'stock', region: 'HK' });
+                if (symbolList.code === 0 && symbolList.data) {
+                    addTestResult(moduleId, 'getSymbolList - HK Stocks', 'success', 
+                        `Response code: ${symbolList.code}, Symbol count: ${symbolList.data.length}`);
+                } else {
+                    addTestResult(moduleId, 'getSymbolList - HK Stocks', 'error', 
+                        `Failed: code=${symbolList.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getSymbolList - HK Stocks', 'error', e.message);
+            }
+            
+            try {
+                // Test getSymbolHolidays
+                addTestResult(moduleId, 'getSymbolHolidays - HK', 'running');
+                const holidays = await client.getSymbolHolidays('HK');
+                if (holidays.code === 0 && holidays.data) {
+                    addTestResult(moduleId, 'getSymbolHolidays - HK', 'success', 
+                        `Response code: ${holidays.code}, Holiday count: ${holidays.data.length}`);
+                } else {
+                    addTestResult(moduleId, 'getSymbolHolidays - HK', 'error', 
+                        `Failed: code=${holidays.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getSymbolHolidays - HK', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Test Stock Module
+        async function testStockModule(client) {
+            const moduleId = 'module-stock-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getInfo
+                addTestResult(moduleId, 'getInfo - Tencent (700)', 'running');
+                const info = await client.getInfo({ region: 'HK', code: '700' });
+                if (info.code === 0 && info.data) {
+                    addTestResult(moduleId, 'getInfo - Tencent (700)', 'success', 
+                        `Code: ${info.data.c}, Name: ${info.data.n}`);
+                } else {
+                    addTestResult(moduleId, 'getInfo - Tencent (700)', 'error', 
+                        `Failed: code=${info.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getInfo - Tencent (700)', 'error', e.message);
+            }
+            
+            try {
+                // Test getTick
+                addTestResult(moduleId, 'getTick - Tencent (700)', 'running');
+                const tick = await client.getTick({ region: 'HK', code: '700' });
+                if (tick.code === 0 && tick.data) {
+                    addTestResult(moduleId, 'getTick - Tencent (700)', 'success', 
+                        `Last: ${tick.data.ld}, Volume: ${tick.data.v}, Time: ${timestampToTime(tick.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getTick - Tencent (700)', 'error', 
+                        `Failed: code=${tick.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getTick - Tencent (700)', 'error', e.message);
+            }
+            
+            try {
+                // Test getQuote
+                addTestResult(moduleId, 'getQuote - Tencent (700)', 'running');
+                const quote = await client.getQuote({ region: 'HK', code: '700' });
+                if (quote.code === 0 && quote.data) {
+                    addTestResult(moduleId, 'getQuote - Tencent (700)', 'success', 
+                        `Last: ${quote.data.ld}, Open: ${quote.data.o}, Change: ${quote.data.chp}%, Time: ${timestampToTime(quote.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getQuote - Tencent (700)', 'error', 
+                        `Failed: code=${quote.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getQuote - Tencent (700)', 'error', e.message);
+            }
+            
+            try {
+                // Test getDepth
+                addTestResult(moduleId, 'getDepth - Tencent (700)', 'running');
+                const depth = await client.getDepth({ region: 'HK', code: '700' });
+                if (depth.code === 0 && depth.data) {
+                    addTestResult(moduleId, 'getDepth - Tencent (700)', 'success', 
+                        `Bid levels: ${depth.data.b.length}, Ask levels: ${depth.data.a.length}`);
+                } else {
+                    addTestResult(moduleId, 'getDepth - Tencent (700)', 'error', 
+                        `Failed: code=${depth.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getDepth - Tencent (700)', 'error', e.message);
+            }
+            
+            try {
+                // Test getKline
+                addTestResult(moduleId, 'getKline - Tencent (700) 1min', 'running');
+                const kline = await client.getKline({ region: 'HK', code: '700', kType: 1, limit: 5 });
+                if (kline.code === 0 && Array.isArray(kline.data)) {
+                    addTestResult(moduleId, 'getKline - Tencent (700) 1min', 'success', 
+                        `Retrieved ${kline.data.length} K-line records`);
+                } else {
+                    addTestResult(moduleId, 'getKline - Tencent (700) 1min', 'error', 
+                        `Failed: code=${kline.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getKline - Tencent (700) 1min', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Test Indices Module
+        async function testIndicesModule(client) {
+            const moduleId = 'module-indices-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getTick
+                addTestResult(moduleId, 'getTick - S&P 500 (SPX)', 'running');
+                const tick = await client.getTick({ region: 'GB', code: 'SPX' });
+                if (tick.code === 0 && tick.data) {
+                    addTestResult(moduleId, 'getTick - S&P 500 (SPX)', 'success', 
+                        `Last: ${tick.data.ld}, Volume: ${tick.data.v}, Time: ${timestampToTime(tick.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getTick - S&P 500 (SPX)', 'error', 
+                        `Failed: code=${tick.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getTick - S&P 500 (SPX)', 'error', e.message);
+            }
+            
+            try {
+                // Test getQuote
+                addTestResult(moduleId, 'getQuote - S&P 500 (SPX)', 'running');
+                const quote = await client.getQuote({ region: 'GB', code: 'SPX' });
+                if (quote.code === 0 && quote.data) {
+                    addTestResult(moduleId, 'getQuote - S&P 500 (SPX)', 'success', 
+                        `Last: ${quote.data.ld}, Open: ${quote.data.o}, Change: ${quote.data.chp}%, Time: ${timestampToTime(quote.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getQuote - S&P 500 (SPX)', 'error', 
+                        `Failed: code=${quote.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getQuote - S&P 500 (SPX)', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Test Future Module
+        async function testFutureModule(client) {
+            const moduleId = 'module-future-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getTick
+                addTestResult(moduleId, 'getTick - Crude Oil (CL)', 'running');
+                const tick = await client.getTick({ region: 'US', code: 'CL' });
+                if (tick.code === 0 && tick.data) {
+                    addTestResult(moduleId, 'getTick - Crude Oil (CL)', 'success', 
+                        `Last: ${tick.data.ld}, Time: ${timestampToTime(tick.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getTick - Crude Oil (CL)', 'error', 
+                        `Failed: code=${tick.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getTick - Crude Oil (CL)', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Test Fund Module
+        async function testFundModule(client) {
+            const moduleId = 'module-fund-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getTick
+                addTestResult(moduleId, 'getTick - SPY ETF', 'running');
+                const tick = await client.getTick({ region: 'US', code: 'SPY' });
+                if (tick.code === 0 && tick.data) {
+                    addTestResult(moduleId, 'getTick - SPY ETF', 'success', 
+                        `Last: ${tick.data.ld}, Time: ${timestampToTime(tick.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getTick - SPY ETF', 'error', 
+                        `Failed: code=${tick.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getTick - SPY ETF', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Test Forex Module
+        async function testForexModule(client) {
+            const moduleId = 'module-forex-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getTick
+                addTestResult(moduleId, 'getTick - EUR/USD', 'running');
+                const tick = await client.getTick({ region: 'GB', code: 'EURUSD' });
+                if (tick.code === 0 && tick.data) {
+                    addTestResult(moduleId, 'getTick - EUR/USD', 'success', 
+                        `Last: ${tick.data.ld}, Time: ${timestampToTime(tick.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getTick - EUR/USD', 'error', 
+                        `Failed: code=${tick.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getTick - EUR/USD', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Test Crypto Module
+        async function testCryptoModule(client) {
+            const moduleId = 'module-crypto-module';
+            updateModuleStatus(moduleId, 'running');
+            
+            try {
+                // Test getTick
+                addTestResult(moduleId, 'getTick - BTC/USDT', 'running');
+                const tick = await client.getTick({ region: 'BA', code: 'BTCUSDT' });
+                if (tick.code === 0 && tick.data) {
+                    addTestResult(moduleId, 'getTick - BTC/USDT', 'success', 
+                        `Last: ${tick.data.ld}, Time: ${timestampToTime(tick.data.t)}`);
+                } else {
+                    addTestResult(moduleId, 'getTick - BTC/USDT', 'error', 
+                        `Failed: code=${tick.code}`);
+                }
+            } catch (e) {
+                addTestResult(moduleId, 'getTick - BTC/USDT', 'error', e.message);
+            }
+            
+            updateModuleStatus(moduleId, 'success');
+        }
+        
+        // Auto-run tests when page loads (optional)
+        // window.addEventListener('load', () => {
+        //     setTimeout(runAllTests, 1000);
+        // });
+    </script>
+</body>
+</html>
